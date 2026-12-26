@@ -1,8 +1,11 @@
-import { buildExport, parseImport } from '../logic/backup.js';
+import { buildExport, parseImport, emptyData } from '../logic/backup.js';
+import { APP_VERSION } from '../logic/version.js';
 import { loadAll, replaceAll, clearAll } from '../storage.js';
 import { el, icon, clear, append } from './dom.js';
 import { confirmSheet, toast } from './dialogs.js';
 import { discardRoutineDraft } from './library.js';
+import { clearRestTimer } from './restTimer.js';
+import { discardFoodDrafts } from './food.js';
 
 const DOWNLOAD = 'M12 3v12M7 10l5 5 5-5M5 21h14';
 const UPLOAD = 'M12 15V3M7 8l5-5 5 5M5 21h14';
@@ -68,6 +71,9 @@ export function renderBackup(root, state) {
     }
   });
 
+  // The screen the user moved to still shows the old data.
+  const redrawIfLeft = () => { if (disposed) window.dispatchEvent(new Event('data-replaced')); };
+
   const badFile = (why) => toast({ type: 'error', title: 'Can’t read that file', body: (why ? why + ' ' : 'It isn’t a valid Gym Tracker backup. ') + 'Your current data was not changed.' });
 
   const doImport = (file) => guarded(async () => {
@@ -83,16 +89,25 @@ export function renderBackup(root, state) {
       } catch (_) { /* keep default */ }
       const ok = await confirmSheet({
         title: 'Replace all data?',
-        message: 'This replaces all current data with the backup from ' + when + '.',
+        message: 'This replaces all current data, including water, meals and goals, with the backup from ' + when + '.'
+          + (res.fromVersion === 1 ? ' That file has no water or meals, so those on this phone will be deleted, and your goals will be reset.' : ''),
         confirmLabel: 'Replace'
       });
       if (!ok || disposed) return;
       setDisabled(true);
+      state.replacing = true; // the workout screen saves nothing meanwhile
       await replaceAll(res.value);
+      clearRestTimer();
       discardRoutineDraft();
       try { state.data = await loadAll(); } catch (err) { console.error(err); state.data = res.value; }
-      toast({ type: 'success', title: 'Backup restored', body: 'All workouts, sets, exercises and routines are back.' });
+      state.replacing = false;
+      discardFoodDrafts(); // after the reload, so nothing typed during it survives
+      redrawIfLeft();
+      toast({ type: 'success', title: 'Backup restored', body: res.fromVersion === 1
+        ? 'Workouts, sets, exercises and routines are back. Water and meals are empty.'
+        : 'Workouts, sets, exercises, routines, water, meals and goals are back.' });
     } catch (err) {
+      state.replacing = false;
       console.error(err);
       toast({ type: 'error', title: 'Could not restore', body: 'Your current data was not changed. Please try again.' });
     }
@@ -100,16 +115,22 @@ export function renderBackup(root, state) {
 
   const doWipe = () => guarded(async () => {
     try {
-      const first = await confirmSheet({ title: 'Delete all data?', message: 'Every workout, set, exercise and routine on this phone will be deleted.', confirmLabel: 'Continue' });
+      const first = await confirmSheet({ title: 'Delete all data?', message: 'Every workout, set, exercise, routine, water entry and meal on this phone will be deleted, and your goals will be reset.', confirmLabel: 'Continue' });
       if (!first || disposed) return;
       const second = await confirmSheet({ title: 'Are you sure?', message: 'This can’t be undone.', confirmLabel: 'Delete everything' });
       if (!second || disposed) return;
       setDisabled(true);
+      state.replacing = true;
       await clearAll();
+      clearRestTimer();
+      discardFoodDrafts();
       discardRoutineDraft();
-      state.data = { exercises: [], routines: [], workouts: [], sets: [] };
+      state.data = emptyData();
+      state.replacing = false;
+      redrawIfLeft();
       toast({ type: 'success', title: 'All data deleted', body: 'The app is now empty.' });
     } catch (err) {
+      state.replacing = false;
       console.error(err);
       toast({ type: 'error', title: 'Could not delete', body: 'Nothing was changed. Please try again.' });
     }
@@ -137,17 +158,18 @@ export function renderBackup(root, state) {
       el('span', { text: 'Everything is saved on this phone and works without internet.' })
     ]),
     el('section', { class: 'bk-card lift d1' }, [
-      head(DOWNLOAD, 'bk-icon-accent', 'Export your data', 'Saves every workout, set, exercise and routine to one JSON file. Keep it somewhere safe.'),
+      head(DOWNLOAD, 'bk-icon-accent', 'Export your data', 'Saves your workouts, sets, exercises, routines, water, meals and goals to one JSON file. Keep it somewhere safe.'),
       exportBtn, lastEl
     ]),
     el('section', { class: 'bk-card lift d2' }, [
-      head(UPLOAD, '', 'Import a backup', 'Restores your data from an exported file. If the file is damaged, nothing is changed.'),
+      head(UPLOAD, '', 'Import a backup', 'Restores workouts, water, meals, goals and the rest of your data from an exported file. If the file is damaged, nothing is changed.'),
       importBtn, fileInput
     ]),
     el('section', { class: 'bk-card lift d3' }, [
-      el('div', { class: 'bk-text' }, [el('h2', { text: 'Delete all data' }), el('p', { text: 'Removes everything from this phone. Export a backup first if you might want it back.' })]),
+      el('div', { class: 'bk-text' }, [el('h2', { text: 'Delete all data' }), el('p', { text: 'Removes everything from this phone, including water, meals and goals. Export a backup first if you might want it back.' })]),
       wipeBtn
-    ])
+    ]),
+    el('p', { class: 'bk-version lift d3', text: 'Version ' + APP_VERSION })
   ]));
   return () => { disposed = true; };
 }

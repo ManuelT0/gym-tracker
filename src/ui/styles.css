@@ -27,7 +27,7 @@ h1{margin:0;font-family:var(--font-head);font-size:34px;font-weight:700;letter-s
 .soon{margin:0;color:var(--muted);font-size:15px}
 
 /* bottom nav */
-.nav{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:8px 8px max(28px,env(safe-area-inset-bottom));background:var(--nav-bg);border-top:1px solid var(--line-soft)}
+.nav{flex:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:8px 8px max(28px,env(safe-area-inset-bottom));background:var(--nav-bg);border-top:1px solid var(--line-soft)}
 .nav a{text-decoration:none;color:var(--muted);min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:500}
 .nav a[aria-current="page"]{color:var(--accent-text);font-weight:600}
 
@@ -184,6 +184,7 @@ a.dashed-btn{text-decoration:none}
 .dock-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .dock-col{display:flex;flex-direction:column;gap:6px;min-width:0}
 .dock-label{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.dock-form{display:flex;flex-direction:column;gap:12px}
 .field-box{display:flex;align-items:center;border-radius:16px;background:var(--field);border:1.5px solid var(--line);transition:border-color .15s}
 .field-box:focus-within{border-color:var(--accent)}
 .field-box input{flex:1;min-width:0;width:100%;background:transparent;border:0;color:var(--text);text-align:center;font:700 24px var(--font-head)}
@@ -209,3 +210,75 @@ a.dashed-btn:hover{color:var(--text-2)}
 .tab-add[aria-pressed="true"]{background:var(--text);color:var(--on-accent);border:1px solid var(--text)}
 button,a,.step{touch-action:manipulation}
 @media (prefers-reduced-motion:reduce){.prrow::after{display:none}}
+
+/* ---- rest timer ---- */
+.rest{display:flex;align-items:center;gap:8px;min-width:0}
+.rest[hidden],.rest-chip[hidden]{display:none}
+.rest[data-mode="edit"]{flex-direction:column;align-items:stretch}
+.rest[data-mode="edit"] .rest-btn{border-radius:12px}
+/* Editing the default: the set form makes room for the field and its error. */
+.dock:has(.rest[data-mode="edit"]) .dock-form{display:none}
+/* Exercise picker: the dock only holds a running or finished rest. */
+.dock-bare:has(.rest[data-mode="idle"]){display:none}
+.rest-btn{min-width:44px;min-height:44px;flex:none;padding:0 12px;border:1px solid var(--line);border-radius:14px;background:var(--field);color:var(--text);font:600 15px var(--font-body);display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;white-space:nowrap}
+.rest[data-mode="idle"] .rest-start{flex:1}
+.rest-edit{padding:0;color:var(--text-2)}
+.rest-time{flex:1;min-width:0;font-family:var(--font-head);font-size:28px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;color:var(--accent-text)}
+.rest-over{flex:1;min-width:0;font-family:var(--font-head);font-size:17px;font-weight:700;white-space:nowrap;color:var(--accent-text)}
+.rest-over.fresh{animation:wkIn .4s cubic-bezier(.2,.8,.2,1) both}
+.rest-form{display:flex;gap:8px;min-width:0}
+.rest-field{flex:1;min-width:0;display:flex;border-radius:12px;border:1px solid var(--accent);background:var(--field)}
+.rest-field:focus-within{outline:2px solid var(--accent);outline-offset:-2px}
+.rest-input{flex:1;min-width:0;width:100%;min-height:44px;padding:0 12px;border:0;background:transparent;color:var(--text);font:700 18px var(--font-head)}
+.rest-input:focus{outline:none}
+.rest-chip{flex:none;padding:6px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent-text);font-family:var(--font-head);font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rest-chip.over{background:var(--accent);color:var(--on-accent)}
+/* Keyboard open: the header is short of room, so keep the title on one line. */
+#screen.kb .wk-head .wk-sub{display:none}
+#screen.kb .wk-head h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#screen.kb .dock{padding-bottom:12px}
+/* Short phones: the exercise tabs make room so the whole rest-time error shows. */
+#screen.kb:has(.rest[data-mode="edit"]) .tabs{display:none}
+.bk-version{margin:0;text-align:center;font-size:12px;color:var(--muted)}
+
+/* ---- food ---- */
+.day{display:flex;flex-direction:column;gap:8px}
+.day-bar{display:flex;align-items:center;gap:8px;padding:4px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
+.day-name{flex:1;min-width:0;margin:0;text-align:center;font-family:var(--font-head);font-size:18px;font-weight:600}
+.day-btn{width:44px;height:44px;flex:none;border:0;border-radius:12px;background:var(--field);color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.day-btn:disabled{opacity:.3;cursor:default}
+.day-today{min-height:44px}
+.food-cards{display:flex;flex-direction:column;gap:18px}
+.food-card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:18px 16px;display:flex;flex-direction:column;gap:14px}
+.food-card h3{margin:0;font-family:var(--font-head);font-size:20px;font-weight:600}
+.water-line{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.water-total{margin:0;min-width:0;font-family:var(--font-head);font-variant-numeric:tabular-nums}
+.water-num{font-size:36px;font-weight:700;line-height:1.05}
+.water-of{font-size:18px;color:var(--muted);white-space:nowrap}
+.bar{height:12px;border-radius:999px;background:var(--line-dash);overflow:hidden}
+.bar-fill{display:block;height:100%;background:var(--accent);transform:scaleX(0);transform-origin:left;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.water-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.water-add{min-height:58px;background:var(--accent);color:var(--on-accent);font-weight:700;font-size:18px}
+.water-undo{grid-column:1/-1;min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px}
+.goal-form{display:flex;flex-direction:column;gap:8px}
+.goal-line{display:flex;gap:8px}
+.goal-err[hidden]{display:none}
+
+/* ---- calories ---- */
+.protein-total{margin:0;font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
+.protein-of{white-space:nowrap}
+.protein-of.muted{font-weight:400;color:var(--muted)}
+.pair{display:flex;flex-direction:column;gap:8px}
+.pair .water-line .icon-btn{margin:-4px 0}
+.bar[hidden]{display:none}
+.meal-title{margin:0;font-family:var(--font-head);font-size:17px;font-weight:600}
+.meal-form{display:flex;flex-direction:column;gap:12px}
+.meal-field{display:flex;flex-direction:column;gap:6px}
+.meal-field .field-sm{flex:none;width:100%;border-color:var(--line-dash)}
+.meal-hint{margin:0;font-size:13px;color:var(--muted)}
+.meal-add{font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px}
+.meal{gap:0;padding:6px 2px 6px 10px}
+.meal-list{margin:0 -10px}
+.meal .item-main{cursor:pointer;min-height:44px;justify-content:center}
+.meal-list .empty{padding:20px 12px}
+#app.kb .nav{display:none}

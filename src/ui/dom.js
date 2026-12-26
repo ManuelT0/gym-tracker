@@ -40,3 +40,31 @@ export function append(parent, ...kids) {
 export function clear(node) {
   node.replaceChildren();
 }
+
+// Keeps the app above the on-screen keyboard (iOS): sizes it to the visual viewport, but only
+// while the keyboard is open. Otherwise the CSS height applies (in the installed app the visual
+// viewport can be shorter than the screen by the status bar).
+// Android shrinks the page itself (interactive-widget=resizes-content), so there the keyboard shows
+// only as a height well below the tallest one seen while a field has the focus.
+const tallest = new Map(); // viewport width -> tallest height seen
+
+// Calls onChange(open) now and on every viewport change. Returns a stop function.
+export function watchKeyboard(onChange) {
+  const vv = window.visualViewport;
+  if (!vv) return () => {};
+  const style = document.documentElement.style;
+  const fit = () => {
+    const overlaid = document.documentElement.clientHeight - vv.height > 100;
+    if (overlaid) style.setProperty('--vvh', vv.height + 'px');
+    else style.removeProperty('--vvh');
+    const width = window.innerWidth;
+    const max = Math.max(tallest.get(width) || 0, vv.height);
+    tallest.set(width, max);
+    const shrunk = document.activeElement?.tagName === 'INPUT' && max - vv.height > 100;
+    onChange(overlaid || shrunk);
+    window.scrollTo(0, 0);
+  };
+  vv.addEventListener('resize', fit);
+  fit();
+  return () => { vv.removeEventListener('resize', fit); style.removeProperty('--vvh'); };
+}

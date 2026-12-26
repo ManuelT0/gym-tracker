@@ -4,9 +4,10 @@ import { activeExercises, exerciseName } from '../logic/exercises.js';
 import { parseWeight, parseReps } from '../logic/validate.js';
 import { lastTime, formatSets } from '../logic/lastTime.js';
 import { prSetIds } from '../logic/records.js';
-import { el, icon, clear, append } from './dom.js';
+import { el, icon, clear, append, watchKeyboard } from './dom.js';
 import { toast, confirmSheet, closeSheet } from './dialogs.js';
 import { commit } from './data.js';
+import { createRestTimer, clearRestTimer } from './restTimer.js';
 
 const BACK = 'M15 6l-6 6 6 6';
 const PLUS = 'M12 5v14M5 12h14';
@@ -24,6 +25,12 @@ const byTime = (a, b) => a.loggedAt - b.loggedAt;
 export function renderWorkout(root, state) {
   const view = { disposed: false, leaving: false, sel: null, picking: false, error: '', errField: null, errFresh: false, prText: '', prFresh: false, w: '', r: '', newSet: null, focus: null, prefillFor: null, lastEx: null };
   const current = () => activeWorkout(state.data.workouts);
+  // True when an import or "Delete all data" has replaced (or is replacing) the workout on screen.
+  const stale = (w) => state.replacing || current()?.id !== w.id;
+  const rest = createRestTimer(state, (record, onSaved) => guarded(async () => {
+    await save([{ type: 'put', store: 'settings', record }]);
+    onSaved();
+  }, ['.rest-input']), () => root.querySelector('.tab-add')?.focus()); // exercise picker
 
   function selectedId(w) {
     if (!w.exerciseIds.includes(view.sel)) view.sel = w.exerciseIds[0] || null;
@@ -75,6 +82,7 @@ export function renderWorkout(root, state) {
   }
 
   const addExercise = (w, id) => guarded(async () => {
+    if (stale(w)) return; // guarded redraws
     await save([{ type: 'put', store: 'workouts', record: { ...w, exerciseIds: [...w.exerciseIds, id] } }]);
     view.sel = id; view.picking = false; view.error = ''; view.prText = '';
     prefill(w, id);
@@ -82,6 +90,7 @@ export function renderWorkout(root, state) {
   }, ['[data-pick]']);
 
   const addSet = (w, exId) => guarded(async () => {
+    if (stale(w)) return;
     const pw = parseWeight(view.w);
     if (!pw.ok) { view.error = pw.error; view.errField = 'w'; view.errFresh = true; view.prText = ''; view.focus = ['#w']; return; }
     const pr = parseReps(view.r);
@@ -102,6 +111,7 @@ export function renderWorkout(root, state) {
       confirmLabel: 'Delete'
     });
     if (!yes) { view.focus = [trash]; return; }
+    if (stale(w)) return;
     await save([{ type: 'remove', store: 'sets', id: set.id }]);
     view.prText = ''; view.newSet = null; view.error = ''; view.errField = null;
     prefill(w, exId);
@@ -109,7 +119,9 @@ export function renderWorkout(root, state) {
   }, ['[data-del="' + CSS.escape(set.id) + '"]']);
 
   const finish = (w) => guarded(async () => {
+    if (stale(w)) return;
     await save([{ type: 'put', store: 'workouts', record: finishWorkout(w, Date.now()) }]);
+    clearRestTimer();
     view.leaving = true;
     location.hash = '#today';
   }, ['#finish']);
@@ -151,7 +163,7 @@ export function renderWorkout(root, state) {
       const next = Math.min(100, Math.max(1, base + delta));
       view.r = String(next); return view.r;
     };
-    return el('form', { class: 'dock', novalidate: true, onsubmit: (e) => { e.preventDefault(); addSet(w, exId); } }, [
+    const form = el('form', { class: 'dock-form', novalidate: true, onsubmit: (e) => { e.preventDefault(); addSet(w, exId); } }, [
       view.error ? el('p', { id: 'set-err', class: 'dock-err' + (view.errFresh ? ' dock-shake' : ''), role: 'alert' }, [icon(WARN, 18, 2.2), view.error]) : null,
       el('div', { class: 'dock-grid' }, [
         stepper('w', 'Weight · kg', 'Decrease weight by 2.5', 'Increase weight by 2.5', view.w, weightChange, 'decimal'),
@@ -159,6 +171,7 @@ export function renderWorkout(root, state) {
       ]),
       el('button', { type: 'submit', class: 'add-set press' }, [icon(PLUS, 20, 2.6), 'Add set'])
     ]);
+    return el('div', { class: 'dock' }, [rest.row, form]);
   }
 
   function picker(w) {
@@ -248,6 +261,7 @@ export function renderWorkout(root, state) {
           el('h1', { text: w.name }),
           el('span', { class: 'wk-sub', text: 'Started ' + started + ' · ' + total + (total === 1 ? ' set logged' : ' sets logged') })
         ]),
+        rest.chip,
         el('button', { type: 'button', id: 'finish', class: 'pill pill-neutral press', text: 'Finish', onclick: () => finish(w) })
       ]),
       el('div', { class: 'tabs', role: 'tablist', 'aria-label': 'Exercises in this workout' }, [
@@ -264,8 +278,10 @@ export function renderWorkout(root, state) {
         }, [icon(PLUS, 16, 2.4), 'Add exercise'])
       ]),
       el('main', { class: 'wk-main' }, [showPicker ? picker(w) : body(w, exId)]),
-      showPicker ? null : dock(w, exId)
+      // The picker has no set inputs; keep a running or finished rest in view there.
+      showPicker ? (rest.isActive() ? el('div', { class: 'dock dock-bare' }, [rest.row]) : null) : dock(w, exId)
     );
+    rest.paint(); // fresh buttons, correct time
     const main = root.querySelector('.wk-main');
     if (main && view.lastEx === exId && !view.picking) main.scrollTop = keepTop;
     view.lastEx = exId;
@@ -279,22 +295,20 @@ export function renderWorkout(root, state) {
     }
   }
 
-  // Keep the dock above the on-screen keyboard (iOS): size the app to the visual viewport, but only
-  // while the keyboard is open. Otherwise the CSS height applies (in the installed app the visual
-  // viewport can be shorter than the screen by the status bar).
-  const vv = window.visualViewport;
-  const fit = () => {
-    if (document.documentElement.clientHeight - vv.height > 100) document.documentElement.style.setProperty('--vvh', vv.height + 'px');
-    else document.documentElement.style.removeProperty('--vvh');
-    window.scrollTo(0, 0);
-  };
-  if (vv) { vv.addEventListener('resize', fit); fit(); }
+  const stopKeyboard = watchKeyboard((open) => {
+    root.classList.toggle('kb', open);
+    rest.setKeyboard(open);
+  });
 
+  root.addEventListener('focusin', rest.sync);
   activeDraw = draw;
   draw();
   return () => {
-    if (vv) { vv.removeEventListener('resize', fit); document.documentElement.style.removeProperty('--vvh'); }
+    stopKeyboard();
     view.disposed = true;
+    root.removeEventListener('focusin', rest.sync);
+    root.classList.remove('kb');
+    rest.dispose();
     if (activeDraw === draw) activeDraw = null;
     closeSheet();
   };
