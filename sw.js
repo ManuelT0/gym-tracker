@@ -3,7 +3,7 @@
 // PRECACHE list below AND bump CACHE_NAME (e.g. v1 -> v2), then run
 // `node scripts/check-precache.mjs`. Changing any cached file's content also
 // needs a version bump, otherwise returning users keep the old copy.
-const CACHE_NAME = 'gym-tracker-v3';
+const CACHE_NAME = 'gym-tracker-v4';
 
 const PRECACHE = [
   './',

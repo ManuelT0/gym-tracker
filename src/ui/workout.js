@@ -279,10 +279,13 @@ export function renderWorkout(root, state) {
     }
   }
 
-  // Keep the dock above the on-screen keyboard (iOS): size the app to the visual viewport.
+  // Keep the dock above the on-screen keyboard (iOS): size the app to the visual viewport, but only
+  // while the keyboard is open. Otherwise the CSS height applies (in the installed app the visual
+  // viewport can be shorter than the screen by the status bar).
   const vv = window.visualViewport;
   const fit = () => {
-    document.documentElement.style.setProperty('--vvh', vv.height + 'px');
+    if (document.documentElement.clientHeight - vv.height > 100) document.documentElement.style.setProperty('--vvh', vv.height + 'px');
+    else document.documentElement.style.removeProperty('--vvh');
     window.scrollTo(0, 0);
   };
   if (vv) { vv.addEventListener('resize', fit); fit(); }
