@@ -3,7 +3,7 @@
 // PRECACHE list below AND bump CACHE_NAME (e.g. v1 -> v2), then run
 // `node scripts/check-precache.mjs`. Changing any cached file's content also
 // needs a version bump, otherwise returning users keep the old copy.
-const CACHE_NAME = 'gym-tracker-v6';
+const CACHE_NAME = 'gym-tracker-v7';
 
 const PRECACHE = [
   './',
@@ -15,6 +15,7 @@ const PRECACHE = [
   'assets/icons/icon-192.png',
   'assets/icons/icon-512.png',
   'assets/icons/icon-maskable-512.png',
+  'assets/mascot/bodybuilder.png',
   'src/logic/backup.js',
   'src/logic/days.js',
   'src/logic/exercises.js',
@@ -41,6 +42,7 @@ const PRECACHE = [
   'src/ui/food.js',
   'src/ui/history.js',
   'src/ui/library.js',
+  'src/ui/mascot.js',
   'src/ui/restTimer.js',
   'src/ui/routines.js',
   'src/ui/screens.css',

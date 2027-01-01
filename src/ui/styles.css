@@ -282,3 +282,12 @@ button,a,.step{touch-action:manipulation}
 .meal .item-main{cursor:pointer;min-height:44px;justify-content:center}
 .meal-list .empty{padding:20px 12px}
 #app.kb .nav{display:none}
+
+/* ---- pixel bodybuilder on top of the workout dock ---- */
+.mascot{flex:none;position:relative;height:0;z-index:1;pointer-events:none}
+.mascot-stage{position:absolute;left:0;bottom:-4px;image-rendering:pixelated}
+/* Room to scroll the last set above him. */
+.wk-main:has(+ .mascot){padding-bottom:92px;scroll-padding-bottom:92px}
+#screen.kb .mascot{display:none}
+#screen.kb .wk-main{padding-bottom:16px;scroll-padding-bottom:0}
+@media (max-height:640px){.mascot{display:none}.wk-main:has(+ .mascot){padding-bottom:16px;scroll-padding-bottom:0}}

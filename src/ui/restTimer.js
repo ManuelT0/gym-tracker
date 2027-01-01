@@ -243,6 +243,7 @@ export function createRestTimer(state, saveSeconds, onRowGone) {
     paint: () => paint(),
     sync,
     isActive: () => !!timer,
+    mode,
     setKeyboard(open) { keyboard = open; sync(); },
     dispose() {
       disposed = true;

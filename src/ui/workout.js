@@ -8,6 +8,7 @@ import { el, icon, clear, append, watchKeyboard } from './dom.js';
 import { toast, confirmSheet, closeSheet } from './dialogs.js';
 import { commit } from './data.js';
 import { createRestTimer, clearRestTimer } from './restTimer.js';
+import { createMascot } from './mascot.js';
 
 const BACK = 'M15 6l-6 6 6 6';
 const PLUS = 'M12 5v14M5 12h14';
@@ -31,6 +32,7 @@ export function renderWorkout(root, state) {
     await save([{ type: 'put', store: 'settings', record }]);
     onSaved();
   }, ['.rest-input']), () => root.querySelector('.tab-add')?.focus()); // exercise picker
+  const mascot = createMascot(rest.mode);
 
   function selectedId(w) {
     if (!w.exerciseIds.includes(view.sel)) view.sel = w.exerciseIds[0] || null;
@@ -100,6 +102,7 @@ export function renderWorkout(root, state) {
     view.error = ''; view.errField = null; view.newSet = set.id; view.w = String(set.weight); view.r = String(set.reps);
     view.prText = prSetIds(state.data.sets, exId).has(set.id) ? exerciseName(state.data.exercises, exId) + ' · ' + fmtSet(set) : '';
     view.prFresh = !!view.prText;
+    if (view.prText) mascot.celebrate();
     view.focus = ['.add-set'];
   }, ['#w']);
 
@@ -278,6 +281,7 @@ export function renderWorkout(root, state) {
         }, [icon(PLUS, 16, 2.4), 'Add exercise'])
       ]),
       el('main', { class: 'wk-main' }, [showPicker ? picker(w) : body(w, exId)]),
+      showPicker ? null : mascot.node, // stands on the dock
       // The picker has no set inputs; keep a running or finished rest in view there.
       showPicker ? (rest.isActive() ? el('div', { class: 'dock dock-bare' }, [rest.row]) : null) : dock(w, exId)
     );
@@ -309,6 +313,7 @@ export function renderWorkout(root, state) {
     root.removeEventListener('focusin', rest.sync);
     root.classList.remove('kb');
     rest.dispose();
+    mascot.dispose();
     if (activeDraw === draw) activeDraw = null;
     closeSheet();
   };
